@@ -6,8 +6,7 @@ include(FetchContent)
 project(dart_odbc_driver)
 
 file(GLOB_RECURSE sources src/*.cpp)
-add_library(dart_odbc_driver SHARED ${sources}
-        include/main.hpp)
+add_library(dart_odbc_driver SHARED ${sources})
 
 find_package(ODBC REQUIRED)
 

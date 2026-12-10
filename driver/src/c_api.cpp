@@ -6,13 +6,24 @@
 
 #include <glaze/glaze.hpp>
 
-#include "main.hpp"
+#include "dart_odbc.hpp"
 
-extern LC const char *execute(DartOdbc* odbc, const char *query) {
-    const std::vector<Row> response = odbc->execute(query);
-    const std::string result = glz::write_json(response).value_or("");
-    const auto result1 = new char[result.size() + 1];
-    std::ranges::copy(result, result1);
+extern LC const char *execute(DartOdbc *odbc, const char *query, const char *params) {
+    std::string params_str(params == nullptr ? "{}" : params);
+    const std::vector<CellType> params_parsed = glz::read_json<std::vector<CellType> >(params_str).value_or({});
+    const std::optional<std::vector<Row> > response = odbc->execute(query, params_parsed);
+    std::shared_ptr<std::string> result;
+    if (response.has_value()) {
+        if (auto res = glz::write_json(response); res.has_value()) {
+            result = std::make_shared<std::string>(res.value());
+        }
+    }
+    if (result == nullptr) {
+        return nullptr;
+    }
+
+    const auto result1 = new char[result->size() + 1];
+    std::ranges::copy(*result, result1);
     return result1;
 }
 
@@ -20,7 +31,7 @@ extern LC void freeString(const char *response) {
     delete[] response;
 }
 
-extern LC DartOdbc *dart_odbc_connect(const char *connectionString) {
+extern LC DartOdbc *connectOdbcByConnectionString(const char *connectionString) {
     const auto odbc = new DartOdbc{.dsn = connectionString};
     odbc->connect();
     return odbc;
@@ -28,8 +39,4 @@ extern LC DartOdbc *dart_odbc_connect(const char *connectionString) {
 
 void freeDartOdbc(const DartOdbc *odbc) {
     delete odbc;
-}
-
-void freeOdbcStatus(const OdbcStatus *status) {
-    delete status;
 }

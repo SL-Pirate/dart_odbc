@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include <memory>
+#include <optional>
 #include <sql.h>
 #include <sqltypes.h>
 #include <string>
@@ -35,11 +35,17 @@ struct DartOdbc {
 
     void connect();
 
-    std::vector<Row> execute(std::string query);
+    std::optional<std::vector<Row> > execute(std::string query, std::vector<CellType> params);
 
     static OdbcStatus getStatus(
         SQLRETURN result,
         SQLSMALLINT type,
         SQLHANDLE handle
     );
+
+    static int getCTypeByCellType(const CellType &cellType);
+
+    static int getSQLTypeByCellType(const CellType &cellType);
+
+    static SQLSMALLINT getCTypeBySqlType(SQLSMALLINT type);
 };

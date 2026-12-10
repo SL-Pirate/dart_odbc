@@ -6,9 +6,19 @@
 #include <stdio.h>
 
 int main() {
-    auto odbc = dart_odbc_connect(
-        "Driver={PostgreSQL Unicode};Server=127.0.0.1;Port=5432;Database=odbctest;Uid=odbc;Pwd=odbc_dev_pw;");
+    const auto odbc = connectOdbcByConnectionString(
+        "Driver={PostgreSQL Unicode};Server=127.0.0.1;Port=5432;Database=odbctest;Uid=odbc;Pwd=odbc_dev_pw;"
+    );
 
-    printf("connection: has error: %s, message: %s & state: %s\n", odbc->status.hasError ? "true" : "false",
-           odbc->status.message, odbc->status.state);
+    printf("%s\n", odbc->status.message);
+
+    auto result = execute(odbc, "SELECT * FROM TEST;");
+
+    printf(
+        "connection: has error: %hhd, message: %s & state: %s, & result = %s\n",
+        odbc->status.hasError,
+        odbc->status.message,
+        odbc->status.state,
+        result
+    );
 }

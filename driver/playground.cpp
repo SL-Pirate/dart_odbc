@@ -6,9 +6,10 @@
 #include <stdio.h>
 
 int main() {
-    const auto odbc = connectOdbcByConnectionString(
-        "Driver={PostgreSQL Unicode};Server=127.0.0.1;Port=5432;Database=odbctest;Uid=odbc;Pwd=odbc_dev_pw;"
-    );
+    // const auto odbc = connectOdbcByConnectionString(
+    //     "Driver={PostgreSQL Unicode};Server=127.0.0.1;Port=5432;Database=odbctest;Uid=odbc;Pwd=odbc_dev_pw;"
+    // );
+    const auto odbc = connectOdbcByDsn("pgtest", "odbc", "odbc_dev_pw");
 
     printf("%s\n", odbc->status.message);
 

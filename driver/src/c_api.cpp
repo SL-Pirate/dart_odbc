@@ -32,7 +32,15 @@ extern LC void freeString(const char *response) {
 }
 
 extern LC DartOdbc *connectOdbcByConnectionString(const char *connectionString) {
-    const auto odbc = new DartOdbc{.dsn = connectionString};
+    const auto odbc = new DartOdbc{.credentials = connectionString};
+    odbc->connect();
+    return odbc;
+}
+
+DartOdbc *connectOdbcByDsn(const char *dsn, const char *username, const char *password) {
+    const auto odbc = new DartOdbc{
+        .credentials = UsernamePassword{.dsn = dsn, .username = username, .password = password}
+    };
     odbc->connect();
     return odbc;
 }

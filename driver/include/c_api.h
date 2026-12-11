@@ -10,15 +10,9 @@
 
 extern LC void freeString(const char *response);
 
-/// Connect to Database using a connection string.
-/// Do not call connect when using this method as the connection is automatically handled.
 extern LC DartOdbc *connectOdbcByConnectionString(const char *connectionString);
 
-/// Create ODBC instance and load the driver using the given DSN
-/// Requires calling connect_odbc.
-extern LC DartOdbc *createOdbcByDsn(const char *dsn);
-
-extern LC void connect_odbc(const char *username, const char *password);
+extern LC DartOdbc *connectOdbcByDsn(const char *dsn, const char *username, const char *password);
 
 extern LC const char *getTables(
     DartOdbc *odbc,

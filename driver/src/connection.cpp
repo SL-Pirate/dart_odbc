@@ -8,10 +8,7 @@
 #include <sqlext.h>
 #include <sqltypes.h>
 
-#include <cstdlib>
-#include <iomanip>
 #include <iostream>
-#include <string_view>
 
 void DartOdbc::connect() {
     SQLRETURN result = SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &env);
@@ -29,16 +26,29 @@ void DartOdbc::connect() {
         return;
     }
 
-    result = SQLDriverConnect(
-        connection,
-        nullptr,
-        reinterpret_cast<SQLCHAR *>(dsn.data()),
-        SQL_NTS,
-        nullptr,
-        0,
-        nullptr,
-        SQL_DRIVER_NOPROMPT
-    );
+    if (std::holds_alternative<std::string>(credentials)) {
+        result = SQLDriverConnect(
+            connection,
+            nullptr,
+            reinterpret_cast<SQLCHAR *>(std::get<std::string>(credentials).data()),
+            SQL_NTS,
+            nullptr,
+            0,
+            nullptr,
+            SQL_DRIVER_NOPROMPT
+        );
+    } else {
+        auto [dsn, username, password] = std::get<UsernamePassword>(credentials);
+        result = SQLConnect(
+            connection,
+            reinterpret_cast<SQLCHAR *>(dsn.data()),
+            SQL_NTS,
+            reinterpret_cast<SQLCHAR *>(username.data()),
+            SQL_NTS,
+            reinterpret_cast<SQLCHAR *>(password.data()),
+            SQL_NTS
+        );
+    }
 
     status = getStatus(result, SQL_HANDLE_DBC, connection);
 }

@@ -27,8 +27,15 @@ struct OdbcStatus {
     }
 };
 
-struct DartOdbc {
+struct UsernamePassword {
     std::string dsn;
+    std::string username;
+    std::string password;
+};
+
+struct DartOdbc {
+    std::variant<std::string, UsernamePassword> credentials;
+
     SQLHENV env = SQL_NULL_HENV;
     SQLHDBC connection = SQL_NULL_HDBC;
     OdbcStatus status = OdbcStatus::success();

@@ -42,6 +42,8 @@ struct DartOdbc {
 
     void connect();
 
+    void disconnect();
+
     std::optional<std::vector<Row> > execute(std::string query, std::vector<CellType> params);
 
     static OdbcStatus getStatus(

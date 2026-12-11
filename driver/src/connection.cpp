@@ -52,3 +52,14 @@ void DartOdbc::connect() {
 
     status = getStatus(result, SQL_HANDLE_DBC, connection);
 }
+
+void DartOdbc::disconnect() {
+    auto result = SQLDisconnect(connection);
+    status = getStatus(result, SQL_HANDLE_DBC, connection);
+
+    result = SQLFreeHandle(SQL_HANDLE_DBC, connection);
+    status = getStatus(result, SQL_HANDLE_ENV, env);
+
+    result = SQLFreeEnv(env);
+    status = getStatus(result, SQL_HANDLE_DBC, connection);
+}

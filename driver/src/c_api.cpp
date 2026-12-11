@@ -8,7 +8,7 @@
 
 #include "dart_odbc.hpp"
 
-extern LC const char *execute(DartOdbc *odbc, const char *query, const char *params) {
+const char *execute(DartOdbc *odbc, const char *query, const char *params) {
     std::string params_str(params == nullptr ? "{}" : params);
     const std::vector<CellType> params_parsed = glz::read_json<std::vector<CellType> >(params_str).value_or({});
     const std::optional<std::vector<Row> > response = odbc->execute(query, params_parsed);
@@ -27,11 +27,11 @@ extern LC const char *execute(DartOdbc *odbc, const char *query, const char *par
     return result1;
 }
 
-extern LC void freeString(const char *response) {
+void freeString(const char *response) {
     delete[] response;
 }
 
-extern LC DartOdbc *connectOdbcByConnectionString(const char *connectionString) {
+DartOdbc *connectOdbcByConnectionString(const char *connectionString) {
     const auto odbc = new DartOdbc{.credentials = connectionString};
     odbc->connect();
     return odbc;
@@ -43,6 +43,10 @@ DartOdbc *connectOdbcByDsn(const char *dsn, const char *username, const char *pa
     };
     odbc->connect();
     return odbc;
+}
+
+void disconnectOdbc(DartOdbc *odbc) {
+    odbc->disconnect();
 }
 
 void freeDartOdbc(const DartOdbc *odbc) {

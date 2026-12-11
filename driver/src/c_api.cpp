@@ -8,23 +8,50 @@
 
 #include "dart_odbc.hpp"
 
+static const char *resultToJson(std::vector<Row> value) {
+    auto res_json = glz::write_json(value);
+    if (!res_json.has_value()) return nullptr;
+    const auto result = new char[res_json->size() + 1];
+    std::ranges::copy(*res_json, result);
+    return result;
+}
+
 const char *execute(DartOdbc *odbc, const char *query, const char *params) {
     std::string params_str(params == nullptr ? "{}" : params);
     const std::vector<CellType> params_parsed = glz::read_json<std::vector<CellType> >(params_str).value_or({});
     const std::optional<std::vector<Row> > response = odbc->execute(query, params_parsed);
     std::shared_ptr<std::string> result;
-    if (response.has_value()) {
-        if (auto res = glz::write_json(response); res.has_value()) {
-            result = std::make_shared<std::string>(res.value());
-        }
-    }
-    if (result == nullptr) {
+    if (!response.has_value()) {
         return nullptr;
     }
 
-    const auto result1 = new char[result->size() + 1];
-    std::ranges::copy(*result, result1);
-    return result1;
+    return resultToJson(response.value());
+}
+
+static std::optional<std::string> constCharToOptionalString(const char *input) {
+    if (input == nullptr) return std::nullopt;
+
+    return input;
+}
+
+const char *getTables(
+    DartOdbc *odbc,
+    const char *tableName,
+    const char *catalog,
+    const char *schema,
+    const char *tableTypes
+) {
+    const auto tables = odbc->getTables(
+        constCharToOptionalString(tableName),
+        constCharToOptionalString(catalog),
+        constCharToOptionalString(schema),
+        constCharToOptionalString(tableTypes)
+    );
+    if (!tables.has_value()) {
+        return nullptr;
+    }
+
+    return resultToJson(tables.value());
 }
 
 void freeString(const char *response) {

@@ -46,11 +46,22 @@ struct DartOdbc {
 
     std::optional<std::vector<Row> > execute(std::string query, std::vector<CellType> params);
 
+    std::optional<std::vector<Row> > getTables(
+        const std::optional<std::string>& tableName,
+        const std::optional<std::string>& catalog,
+        const std::optional<std::string>& schema,
+        const std::optional<std::string>& tableType
+    );
+
+    std::optional<SQLHSTMT> getStatement();
+
     static OdbcStatus getStatus(
         SQLRETURN result,
         SQLSMALLINT type,
         SQLHANDLE handle
     );
+
+    std::optional<std::vector<Row> > getResultBulk(HSTMT statement);
 
     static int getCTypeByCellType(const CellType &cellType);
 

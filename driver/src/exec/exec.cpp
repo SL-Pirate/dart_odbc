@@ -15,12 +15,12 @@ std::optional<std::vector<Row> > DartOdbc::execute(std::string query, std::vecto
         status = OdbcStatus{.hasError = true, .message = "Not connected"};
     }
 
-    SQLHSTMT statement;
-    SQLRETURN result = SQLAllocHandle(SQL_HANDLE_STMT, connection, &statement);
-    status = getStatus(result, SQL_HANDLE_DBC, connection);
-    if (status.hasError) {
+    auto statementOpt = getStatement();
+    if (!statementOpt.has_value()) {
         return std::nullopt;
     }
+    auto statement = statementOpt.value();
+    SQLRETURN result;
 
     std::vector<ParameterBuffer> buffers(params.size());
     for (size_t i = 0; i < params.size(); ++i) {
@@ -82,13 +82,20 @@ std::optional<std::vector<Row> > DartOdbc::execute(std::string query, std::vecto
     result = SQLExecDirect(statement, reinterpret_cast<SQLCHAR *>(query.data()), SQL_NTS);
     status = getStatus(result, SQL_HANDLE_STMT, statement);
 
+    auto rows = getResultBulk(statement);
+
+    SQLFreeHandle(SQL_HANDLE_STMT, statement);
+    return rows;
+}
+
+std::optional<std::vector<Row> > DartOdbc::getResultBulk(HSTMT statement) {
+    std::vector<Row> rows;
+
     // getting result columns count
     short columnCount = 0;
-    result = SQLNumResultCols(statement, &columnCount);
+    auto result = SQLNumResultCols(statement, &columnCount);
     status = getStatus(result, SQL_HANDLE_STMT, statement);
     if (status.hasError) return std::nullopt;
-
-    std::vector<Row> rows;
 
     // getting result columns
     std::vector<std::string> columns(columnCount);
@@ -127,8 +134,6 @@ std::optional<std::vector<Row> > DartOdbc::execute(std::string query, std::vecto
             }
 
             CellType value;
-            SQLLEN valueLength = 0;
-
             SQLLEN indicator = 0;
 
             switch (getCTypeBySqlType(dataTypes[i])) {
@@ -225,6 +230,5 @@ std::optional<std::vector<Row> > DartOdbc::execute(std::string query, std::vecto
         rows.push_back(row);
     }
 
-    SQLFreeHandle(SQL_HANDLE_STMT, statement);
     return rows;
 }

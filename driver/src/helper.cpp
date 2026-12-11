@@ -148,3 +148,14 @@ SQLSMALLINT DartOdbc::getCTypeBySqlType(SQLSMALLINT sqlType) {
             return SQL_C_CHAR;
     }
 }
+
+std::optional<SQLHSTMT> DartOdbc::getStatement() {
+    SQLHSTMT statement;
+    const SQLRETURN result = SQLAllocHandle(SQL_HANDLE_STMT, connection, &statement);
+    status = getStatus(result, SQL_HANDLE_DBC, connection);
+    if (status.hasError) {
+        return std::nullopt;
+    }
+
+    return statement;
+}

@@ -8,6 +8,7 @@
 
 #include <utility>
 
+#include "c_api.h"
 #include "dart_odbc.hpp"
 
 #define COLUMN_NAME_BUFFER_SIZE 1024
@@ -159,4 +160,8 @@ CursorInternalResult Cursor::next() const {
     }
 
     return CURSOR_END;
+}
+
+Cursor::~Cursor() {
+    SQLFreeHandle(SQL_HANDLE_STMT, statement);
 }

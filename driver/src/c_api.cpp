@@ -6,9 +6,10 @@
 
 #include <glaze/glaze.hpp>
 
+#include "cursor.hpp"
 #include "dart_odbc.hpp"
 
-static const char *resultToJson(std::vector<Row> value) {
+static const char *resultToJson(std::variant<Row, std::vector<Row> > value) {
     auto res_json = glz::write_json(value);
     if (!res_json.has_value()) return nullptr;
     const auto result = new char[res_json->size() + 1];
@@ -18,13 +19,19 @@ static const char *resultToJson(std::vector<Row> value) {
 
 const char *execute(DartOdbc *odbc, const char *query, const char *params) {
     std::string params_str(params == nullptr ? "{}" : params);
-    const std::vector<CellType> params_parsed = glz::read_json<std::vector<CellType> >(params_str).value_or({});
-    const std::optional<std::vector<Row> > response = odbc->execute(query, params_parsed);
+    const std::vector<CellType> paramsParsed = glz::read_json<std::vector<CellType> >(params_str).value_or({});
+    const std::optional<std::vector<Row> > response = odbc->execute(query, paramsParsed);
     if (!response.has_value()) {
         return nullptr;
     }
 
     return resultToJson(response.value());
+}
+
+Cursor *executeCursor(DartOdbc *odbc, const char *query, const char *params) {
+    std::string params_str(params == nullptr ? "{}" : params);
+    const std::vector<CellType> paramsParsed = glz::read_json<std::vector<CellType> >(params_str).value_or({});
+    return odbc->createCursor(query, paramsParsed);
 }
 
 static std::optional<std::string> constCharToOptionalString(const char *input) {
@@ -69,6 +76,20 @@ DartOdbc *connectOdbcByDsn(const char *dsn, const char *username, const char *pa
     };
     odbc->connect();
     return odbc;
+}
+
+CursorResult *cursorNext(const Cursor *cursor) {
+    auto next = cursor->next();
+
+    if (std::holds_alternative<Row>(next)) {
+        return new CursorResult{.status = CURSOR_SUCCESS, .data = resultToJson(std::get<Row>(next))};
+    }
+
+    return new CursorResult{.status = std::get<int>(next)};
+}
+
+void closeCursor(const Cursor *cursor) {
+    delete cursor;
 }
 
 void disconnectOdbc(DartOdbc *odbc) {

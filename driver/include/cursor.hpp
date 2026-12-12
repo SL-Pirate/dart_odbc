@@ -6,9 +6,6 @@
 
 #include "dart_odbc.hpp"
 
-#define CURSOR_END 0
-#define CURSOR_ERROR 1
-
 typedef std::variant<int, Row> CursorInternalResult;
 
 /// C ABI
@@ -22,6 +19,8 @@ struct Cursor {
     [[nodiscard]] CursorInternalResult next() const;
 
     explicit Cursor(HSTMT statement);
+
+    ~Cursor();
 private:
     HSTMT statement;
     short columnCount;

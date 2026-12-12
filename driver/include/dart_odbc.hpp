@@ -13,6 +13,8 @@
 #include <variant>
 #include <vector>
 
+struct Cursor;
+
 typedef std::variant<nullptr_t, std::string, int64_t, double, bool> CellType;
 typedef std::unordered_map<std::string, CellType> Row;
 
@@ -46,6 +48,10 @@ struct DartOdbc {
     void disconnect();
 
     std::optional<std::vector<Row> > execute(std::string query, std::vector<CellType> params);
+
+    void runQuery(HSTMT statement, std::string query, std::vector<CellType> params);
+
+    Cursor *createCursor(std::string query, std::vector<CellType> params);
 
     std::optional<std::vector<Row> > getTables(
         const std::optional<std::string>& tableName,

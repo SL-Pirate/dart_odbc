@@ -5,8 +5,16 @@
 #pragma once
 
 #define LC "C"
-#include "cursor.hpp"
-#include "dart_odbc.hpp"
+
+#define CURSOR_SUCCESS 0
+#define CURSOR_END 1
+#define CURSOR_ERROR 2
+
+struct DartOdbc;
+
+struct Cursor;
+
+struct CursorResult;
 
 extern LC void freeString(const char *response);
 
@@ -32,8 +40,8 @@ extern LC void disconnectOdbc(DartOdbc *odbc);
 extern LC void freeDartOdbc(const DartOdbc *odbc);
 
 /// cursor related functions
-extern LC CursorResult *cursorNext(Cursor *cursor);
+extern LC CursorResult *cursorNext(const Cursor *cursor);
 
 extern LC void freeCursorResult(const CursorResult *cursorResult);
 
-extern LC void closeCursor(Cursor *cursor);
+extern LC void closeCursor(const Cursor *cursor);

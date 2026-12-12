@@ -34,6 +34,6 @@ extern LC void freeDartOdbc(const DartOdbc *odbc);
 /// cursor related functions
 extern LC CursorResult *cursorNext(Cursor *cursor);
 
-extern LC void freeCursorResult(CursorResult *cursorResult);
+extern LC void freeCursorResult(const CursorResult *cursorResult);
 
 extern LC void closeCursor(Cursor *cursor);

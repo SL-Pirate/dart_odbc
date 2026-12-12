@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <memory>
 #include <optional>
 #include <sql.h>
 #include <sqltypes.h>
@@ -61,7 +62,7 @@ struct DartOdbc {
         SQLHANDLE handle
     );
 
-    std::optional<std::vector<Row> > getResultBulk(HSTMT statement);
+    static std::optional<std::vector<Row> > getResultBulk(HSTMT statement);
 
     static int getCTypeByCellType(const CellType &cellType);
 

@@ -20,7 +20,6 @@ const char *execute(DartOdbc *odbc, const char *query, const char *params) {
     std::string params_str(params == nullptr ? "{}" : params);
     const std::vector<CellType> params_parsed = glz::read_json<std::vector<CellType> >(params_str).value_or({});
     const std::optional<std::vector<Row> > response = odbc->execute(query, params_parsed);
-    std::shared_ptr<std::string> result;
     if (!response.has_value()) {
         return nullptr;
     }
@@ -74,6 +73,10 @@ DartOdbc *connectOdbcByDsn(const char *dsn, const char *username, const char *pa
 
 void disconnectOdbc(DartOdbc *odbc) {
     odbc->disconnect();
+}
+
+void freeCursorResult(const CursorResult *result) {
+    delete result;
 }
 
 void freeDartOdbc(const DartOdbc *odbc) {

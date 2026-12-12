@@ -6,20 +6,19 @@
 
 #include <sqlext.h>
 
+#include "cursor.hpp"
 #include "dart_odbc.hpp"
-
-#define COLUMN_NAME_BUFFER_SIZE 1024
 
 std::optional<std::vector<Row> > DartOdbc::execute(std::string query, std::vector<CellType> params) {
     if (env == nullptr || connection == nullptr) {
         status = OdbcStatus{.hasError = true, .message = "Not connected"};
     }
 
-    auto statementOpt = getStatement();
+    const auto statementOpt = getStatement();
     if (!statementOpt.has_value()) {
         return std::nullopt;
     }
-    auto statement = statementOpt.value();
+    const auto statement = statementOpt.value();
     SQLRETURN result;
 
     std::vector<ParameterBuffer> buffers(params.size());
@@ -91,143 +90,17 @@ std::optional<std::vector<Row> > DartOdbc::execute(std::string query, std::vecto
 std::optional<std::vector<Row> > DartOdbc::getResultBulk(HSTMT statement) {
     std::vector<Row> rows;
 
-    // getting result columns count
-    short columnCount = 0;
-    auto result = SQLNumResultCols(statement, &columnCount);
-    status = getStatus(result, SQL_HANDLE_STMT, statement);
-    if (status.hasError) return std::nullopt;
+    const auto cursor = std::make_unique<Cursor>(statement);
 
-    // getting result columns
-    std::vector<std::string> columns(columnCount);
-    std::vector<SQLSMALLINT> dataTypes(columnCount);
-    SQLCHAR columnNameBuffer[COLUMN_NAME_BUFFER_SIZE];
-    SQLSMALLINT columnSize = 0;
-    SQLSMALLINT dataType = 0;
-    for (int i = 0; i < columnCount; ++i) {
-        result = SQLDescribeCol(
-            statement,
-            i + 1,
-            columnNameBuffer,
-            sizeof(columnNameBuffer),
-            &columnSize,
-            &dataType,
-            nullptr,
-            nullptr,
-            nullptr
-        );
-        status = getStatus(result, SQL_HANDLE_STMT, statement);
-        if (status.hasError) {
-            return std::nullopt;
+    while (true) {
+        if (CursorInternalResult resultVariant = cursor->next(); std::holds_alternative<int>(resultVariant)) {
+            auto result = std::get<int>(resultVariant);
+            if (result == CURSOR_END) {
+                break;
+            }
+        } else {
+            rows.push_back(std::get<Row>(resultVariant));
         }
-
-        columns.emplace_back("");
-        columns[i].insert(columns[i].end(), columnNameBuffer, columnNameBuffer + columnSize);
-        dataTypes.push_back(dataType);
-    }
-
-    while ((result = SQLFetch(statement)) != SQL_NO_DATA) {
-        std::unordered_map<std::string, CellType> row;
-        for (int i = 0; i < columnCount; ++i) {
-            status = getStatus(result, SQL_HANDLE_STMT, statement);
-            if (status.hasError) {
-                return std::nullopt;
-            }
-
-            CellType value;
-            SQLLEN indicator = 0;
-
-            switch (getCTypeBySqlType(dataTypes[i])) {
-                case SQL_C_SBIGINT: {
-                    SQLBIGINT buffer = 0;
-
-                    result = SQLGetData(
-                        statement, i + 1, SQL_C_SBIGINT,
-                        &buffer, sizeof(buffer), &indicator
-                    );
-
-                    if (SQL_SUCCEEDED(result)) {
-                        value = static_cast<int64_t>(buffer);
-                    }
-
-                    break;
-                }
-
-                case SQL_C_DOUBLE: {
-                    SQLDOUBLE buffer = 0;
-
-                    result = SQLGetData(
-                        statement, i + 1, SQL_C_DOUBLE,
-                        &buffer, sizeof(buffer), &indicator
-                    );
-
-                    if (SQL_SUCCEEDED(result)) {
-                        value = static_cast<double>(buffer);
-                    }
-
-                    break;
-                }
-
-                case SQL_C_BIT: {
-                    SQLCHAR buffer = 0;
-
-                    result = SQLGetData(
-                        statement, i + 1, SQL_C_BIT,
-                        &buffer, sizeof(buffer), &indicator
-                    );
-
-                    if (SQL_SUCCEEDED(result)) {
-                        value = buffer != 0;
-                    }
-
-                    break;
-                }
-
-                default: {
-                    SQLCHAR buffer[4096] = {};
-                    std::string str;
-
-                    do {
-                        result = SQLGetData(
-                            statement, i + 1, SQL_C_CHAR,
-                            buffer, sizeof(buffer), &indicator
-                        );
-
-                        if (result == SQL_NO_DATA) {
-                            result = SQL_SUCCESS;
-                            break;
-                        }
-
-                        if (!SQL_SUCCEEDED(result)) {
-                            return std::nullopt;
-                        }
-
-                        if (indicator == SQL_NULL_DATA) {
-                            break;
-                        }
-
-                        str.append(
-                            reinterpret_cast<const char *>(buffer)
-                        );
-                    } while (result == SQL_SUCCESS_WITH_INFO);
-
-                    value = std::move(str);
-                    break;
-                }
-            }
-
-            if (SQL_SUCCEEDED(result) && indicator == SQL_NULL_DATA) {
-                value = nullptr;
-            }
-
-
-            status = getStatus(result, SQL_HANDLE_STMT, statement);
-            if (status.hasError) {
-                return std::nullopt;
-            }
-
-            row[columns[i]] = value;
-        }
-        rows.push_back(row);
     }
 
     return rows;

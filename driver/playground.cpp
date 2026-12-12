@@ -13,8 +13,8 @@ int main() {
 
     printf("%s\n", odbc->status.message);
 
-    // auto result = execute(odbc, "SELECT * FROM TEST;");
-    const auto result = getTables(odbc);
+    auto result = execute(odbc, "SELECT * FROM TEST;");
+    // const auto result = getTables(odbc);
 
     printf(
         "connection: has error: %hhd, message: %s & state: %s, & result = %s\n",

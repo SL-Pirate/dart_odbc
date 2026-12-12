@@ -7,9 +7,11 @@ import 'package:dart_odbc/dart_odbc.dart';
 abstract interface class IDartOdbc {
   /// Connect to a database
   /// This is the name you gave when setting up the ODBC manager.
+  /// The [dsn] parameter is the DSN you added when configuring the ODBC driver.
   /// The [username] parameter is the username to connect to the database.
   /// The [password] parameter is the password to connect to the database.
   Future<void> connect({
+    required String dsn,
     required String username,
     required String password,
   });
@@ -21,9 +23,7 @@ abstract interface class IDartOdbc {
   ///
   /// This method is useful for connecting to data sources like Excel files or text files
   /// without having to define a DSN.
-  ///
-  /// Returns the completed connection string used for the connection.
-  ///
+  /// 
   /// Throws a [ConnectionException] if the connection fails.
   Future<String> connectWithConnectionString(String connectionString);
 
@@ -82,28 +82,4 @@ abstract interface class IDartOdbc {
 
   /// Disconnects from the database.
   Future<void> disconnect();
-
-  /// Function to handle ODBC errors
-  /// The [status] parameter is the status code returned by the ODBC function.
-  /// The [onException] parameter is the exception to throw if the status code
-  /// is an error.
-  /// The [handle] parameter is the handle to the ODBC object that caused the
-  /// error.
-  /// The [operationType] parameter is the type of operation that caused the
-  /// error.
-  /// If [handle] is not provided, the error message will not be descriptive.
-  /// The [beforeThrow] parameter is an optional callback that is executed
-  /// before throwing the exception. This can be used for cleanup or logging.
-  /// Returns the status code if it indicates success.
-  @Deprecated(
-    'tryOdbc exposes low-level synchronous ODBC semantics and will be removed '
-    'in a future release. It is not supported in non-blocking mode.',
-  )
-  int tryOdbc(
-    int status, {
-    SQLHANDLE? handle,
-    int operationType = SQL_HANDLE_STMT,
-    void Function()? beforeThrow,
-    ODBCException? onException,
-  });
 }

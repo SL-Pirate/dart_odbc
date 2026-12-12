@@ -1,7 +1,0 @@
-name: LibOdbc
-description: Bindings for ODBC
-output: "lib/src/libodbc.dart"
-headers:
-  entry-points:
-    - "driver/include/c_api.h"
-silence-enum-warning: true

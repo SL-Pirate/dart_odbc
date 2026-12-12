@@ -27,7 +27,7 @@ int main() {
     //     result
     // );
 
-    const auto cursor = executeCursor(odbc, "SELECT * FROM TEST;");
+    const auto cursor = executeCursor(odbc, "SELECT * FROM TEST;", nullptr);
 
     while (true) {
         const auto result = cursorNext(cursor);

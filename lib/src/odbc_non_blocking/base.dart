@@ -21,6 +21,7 @@ class DartOdbc implements IDartOdbc {
 
   @override
   Future<void> connect({
+    required String dsn,
     required String username,
     required String password,
   }) async {
@@ -183,24 +184,6 @@ class DartOdbc implements IDartOdbc {
     }
 
     return _getQueryDataFromResponse(response);
-  }
-
-  @override
-  @Deprecated(
-    'tryOdbc exposes low-level synchronous ODBC semantics and will be removed '
-    'in a future release. It is not supported in non-blocking mode.',
-  )
-  int tryOdbc(
-    int status, {
-    SQLHANDLE? handle,
-    int operationType = SQL_HANDLE_STMT,
-    void Function()? beforeThrow,
-    ODBCException? onException,
-  }) {
-    _log.warning(
-      'tryOdbc is deprecated and not supported in non-blocking mode.',
-    );
-    return status;
   }
 
   void _logStackTrace(StackTrace? stackTrace) {

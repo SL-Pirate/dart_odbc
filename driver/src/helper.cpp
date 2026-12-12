@@ -14,7 +14,7 @@ OdbcStatus DartOdbc::getStatus(
     // ReSharper disable once CppParameterMayBeConst
     SQLHANDLE handle
 ) {
-    if (result == SQL_SUCCESS) return OdbcStatus::success();
+    if (result == SQL_SUCCESS) return OdbcStatus{.hasError = false};
 
     auto odbcStatus = OdbcStatus{};
     SQLSMALLINT messageLength = 0;

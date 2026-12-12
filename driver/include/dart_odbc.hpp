@@ -4,7 +4,6 @@
 
 #pragma once
 
-#include <memory>
 #include <optional>
 #include <sql.h>
 #include <sqltypes.h>
@@ -13,22 +12,12 @@
 #include <variant>
 #include <vector>
 
+#include "c_api.h"
+
 struct Cursor;
 
 typedef std::variant<nullptr_t, std::string, int64_t, double, bool> CellType;
 typedef std::unordered_map<std::string, CellType> Row;
-
-struct OdbcStatus {
-    bool hasError;
-    SQLCHAR state[6];
-    SQLINTEGER nativeError;
-    SQLCHAR message[SQL_MAX_MESSAGE_LENGTH];
-    bool isDataTruncated;
-
-    static OdbcStatus success() {
-        return OdbcStatus{.hasError = false};
-    }
-};
 
 struct UsernamePassword {
     std::string dsn;
@@ -41,7 +30,7 @@ struct DartOdbc {
 
     SQLHENV env = SQL_NULL_HENV;
     SQLHDBC connection = SQL_NULL_HDBC;
-    OdbcStatus status = OdbcStatus::success();
+    OdbcStatus status = OdbcStatus{.hasError = false};
 
     void connect();
 

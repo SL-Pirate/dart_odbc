@@ -4,16 +4,11 @@
 
 #pragma once
 
+#include <memory>
+
 #include "dart_odbc.hpp"
 
 typedef std::variant<int, Row> CursorInternalResult;
-
-/// C ABI
-struct CursorResult {
-    int status;
-    const char *data;
-};
-// end of C ABI
 
 struct Cursor {
     [[nodiscard]] CursorInternalResult next() const;

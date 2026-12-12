@@ -22,7 +22,7 @@ class Helper {
 
   Future<void> initialize({bool blocking = false}) async {
     env = DotEnv()..load(['.env']);
-    odbc = blocking ? DartOdbcBlockingClient() : DartOdbc(dsn: dsn);
+    odbc = blocking ? DartOdbcBlockingClient() : DartOdbc();
     _log.info("Initialized ${blocking ? 'blocking' : 'non blocking'} client");
 
     final connectionString = [
@@ -46,7 +46,7 @@ class Helper {
   }) async {
     _log.info('Connecting with DSN: $dsn');
 
-    await odbc.connect(username: username, password: password);
+    await odbc.connect(dsn: dsn!, username: username, password: password);
   }
 
   Future<String> connectWithConnectionString(String connectionString) {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dart_odbc/dart_odbc.dart';
+import 'package:dart_odbc/src/dart_odbc_blocking.dart';
 import 'package:dart_odbc/src/worker/client.dart';
 import 'package:dart_odbc/src/worker/message.dart';
 import 'package:logging/logging.dart';
@@ -10,15 +11,7 @@ import 'package:logging/logging.dart';
 /// manages its own isolate and ODBC connection.
 class OdbcIsolateClient extends IsolateClient {
   /// Constructor for [OdbcIsolateClient].
-  OdbcIsolateClient({this.dsn, this.pathToDriver});
-
-  /// Only used during isolate initialization
-  /// which is outside the isolate
-  final String? dsn;
-
-  /// Only used during isolate initialization
-  /// which is outside the isolate
-  final String? pathToDriver;
+  OdbcIsolateClient();
 
   /// THIS IS THE ONLY SHARED STATE INSIDE THE ISOLATE
   /// DO NOT ACCESS THIS FROM OUTSIDE THE ISOLATE
@@ -42,13 +35,7 @@ class OdbcIsolateClient extends IsolateClient {
     await super.initialize();
 
     final result = await bootstrapRequest(
-      RequestPayload(
-        OdbcCommand._create.name,
-        {
-          'dsn': dsn,
-          'pathToDriver': pathToDriver,
-        },
-      ),
+      RequestPayload(OdbcCommand._create.name),
     );
 
     if (result is ErrorPayload) {
@@ -75,13 +62,13 @@ class OdbcIsolateClient extends IsolateClient {
           await _clearCursors();
           await __odbc!.disconnect();
         }
-        final dsn = message.arguments['dsn'] as String?;
-        final pathToDriver = message.arguments['pathToDriver'] as String?;
-        __odbc = DartOdbcBlockingClient(dsn: dsn, pathToDriver: pathToDriver);
+
+        __odbc = DartOdbcBlockingClient();
         return ResponsePayload();
 
       case OdbcCommand.connect:
         await _odbc.connect(
+          dsn: message.arguments['dsn'] as String,
           username: message.arguments['username'] as String,
           password: message.arguments['password'] as String,
         );

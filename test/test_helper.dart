@@ -27,7 +27,7 @@ class TestHelper {
   /// SQL dialect of the database under test, selected by `TEST_DB`.
   final TestDatabase dialect = TestDatabase.resolve();
 
-  String? get dsn => env['DSN'];
+  String get dsn => env['DSN']!;
 
   String get username => env['USERNAME']!;
 
@@ -58,8 +58,9 @@ class TestHelper {
   }
 
   Future<void> initialize() async {
-    odbc = DartOdbc(dsn: dsn);
+    odbc = DartOdbc();
     await connect(
+      dsn: dsn,
       username: username,
       password: password,
       database: database,
@@ -67,11 +68,12 @@ class TestHelper {
   }
 
   Future<void> connect({
+    required String dsn,
     required String username,
     required String password,
     String? database,
   }) async {
-    await odbc.connect(username: username, password: password);
+    await odbc.connect(dsn: dsn, username: username, password: password);
 
     // Engines that select the database at connect time return null here.
     if (database != null) {

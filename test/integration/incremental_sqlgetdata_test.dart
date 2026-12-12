@@ -1,8 +1,9 @@
-import 'package:dart_odbc/dart_odbc.dart';
 import 'package:test/test.dart';
 
 import '../support/test_database.dart';
 import '../test_helper.dart';
+
+const defaultBufferSize = 4096;
 
 void main() {
   final helper = TestHelper();

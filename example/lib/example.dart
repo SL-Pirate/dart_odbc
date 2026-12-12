@@ -19,8 +19,8 @@ Future<void> run(List<String> args) async {
   // optionally to select database
   final db = env['DATABASE'];
 
-  final odbc = DartOdbc(dsn: dsn);
-  await odbc.connect(username: username!, password: password!);
+  final odbc = DartOdbc();
+  await odbc.connect(dsn: dsn!, username: username!, password: password!);
 
   if (db != null) {
     await odbc.execute('USE $db');

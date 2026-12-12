@@ -46,16 +46,14 @@ void main() {
   });
 
   test('multiple non-blocking clients can run cursors concurrently', () async {
-    final clients = List.generate(
-      3,
-      (_) => DartOdbc(dsn: helper.dsn),
-    );
+    final clients = List.generate(3, (_) => DartOdbc());
 
     try {
       await Future.wait(
         clients.map(
           (c) async {
             await c.connect(
+              dsn: helper.dsn,
               username: helper.username,
               password: helper.password,
             );

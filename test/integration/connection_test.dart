@@ -26,7 +26,7 @@ void main() {
 
   setUpAll(() {
     config = TestHelper();
-    helper = TestHelper(DartOdbc(dsn: config.dsn));
+    helper = TestHelper(DartOdbc());
     connStrHelper = TestHelper(DartOdbc());
   });
 
@@ -39,6 +39,7 @@ void main() {
   // odbc.ini -- never a host/port pair.
   test('connects and disconnects successfully using DSN', () async {
     await helper.connect(
+      dsn: config.dsn,
       username: config.username,
       password: config.password,
       database: config.database,

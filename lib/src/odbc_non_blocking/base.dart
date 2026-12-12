@@ -7,13 +7,7 @@ import 'package:logging/logging.dart';
 /// Non-blocking ODBC client implementation.
 class DartOdbc implements IDartOdbc {
   /// Constructor for [DartOdbc].
-  DartOdbc({this.dsn, this.pathToDriver});
-
-  /// Data Source Name.
-  final String? dsn;
-
-  /// Path to the ODBC driver.
-  final String? pathToDriver;
+  DartOdbc();
 
   final Logger _log = Logger('DartOdbcNonBlocking');
 
@@ -29,15 +23,13 @@ class DartOdbc implements IDartOdbc {
       await _isolateClient!.close();
     }
 
-    _isolateClient = OdbcIsolateClient(
-      dsn: dsn,
-      pathToDriver: pathToDriver,
-    );
+    _isolateClient = OdbcIsolateClient();
 
     final result = await _isolateClient!.request(
       RequestPayload(
         OdbcCommand.connect.name,
         {
+          'dsn': dsn,
           'username': username,
           'password': password,
         },
@@ -56,10 +48,7 @@ class DartOdbc implements IDartOdbc {
       await _isolateClient!.close();
     }
 
-    _isolateClient = OdbcIsolateClient(
-      dsn: dsn,
-      pathToDriver: pathToDriver,
-    );
+    _isolateClient = OdbcIsolateClient();
 
     final response = await _isolateClient!.request(
       RequestPayload(

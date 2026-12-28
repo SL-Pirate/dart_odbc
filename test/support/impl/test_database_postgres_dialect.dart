@@ -23,6 +23,15 @@ class PostgresDialect extends TestDatabase {
   Object? dateParam(DateTime value) => value;
 
   @override
+  String get streamingOptions => 'UseDeclareFetch=1;Fetch=1';
+
+  // A deferred constraint is only checked at commit.
+  @override
+  String? get breakCommit => 'CREATE TEMPORARY TABLE "DEFERRED" '
+      '("ID" INTEGER UNIQUE DEFERRABLE INITIALLY DEFERRED); '
+      'INSERT INTO "DEFERRED" VALUES (1), (1)';
+
+  @override
   String sql(Sql key) => switch (key) {
         Sql.selectAllUsers => 'SELECT * FROM "USERS"',
         Sql.selectAllUsersTerminated => 'SELECT * FROM "USERS";',
@@ -46,5 +55,10 @@ class PostgresDialect extends TestDatabase {
         Sql.selectLongText => "SELECT repeat(version() || ' ', 200) AS version",
         Sql.echoParameter => 'SELECT ? AS index_value',
         Sql.selectFromMissingTable => 'SELECT * FROM "DOES_NOT_EXIST"',
+        Sql.selectSeededUserNames =>
+          'SELECT "NAME" FROM "USERS" WHERE "UID" <= 2 ORDER BY "UID"',
+        Sql.selectConnectionId => 'SELECT pg_backend_pid() AS connection_id',
+        // The timeout makes it wait until the connection is really gone.
+        Sql.killConnection => 'SELECT pg_terminate_backend(?::int, 5000)',
       };
 }

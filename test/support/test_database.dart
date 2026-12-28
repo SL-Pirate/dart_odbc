@@ -64,6 +64,16 @@ enum Sql {
 
   /// A query against a table that does not exist, to check error propagation.
   selectFromMissingTable,
+
+  /// Names of the two seeded users, in order.
+  selectSeededUserNames,
+
+  /// Server-side id of the current connection, aliased to `connection_id`.
+  selectConnectionId,
+
+  /// Terminate another connection of the same user. One parameter: its id, as
+  /// an int.
+  killConnection,
 }
 
 /// Per-engine translations of [Sql] plus the few non-SQL differences.
@@ -91,6 +101,14 @@ abstract class TestDatabase {
   /// Binds a `DateTime` in the form this engine's driver expects for a date
   /// column. Most drivers take the `DateTime`; some need a string.
   Object? dateParam(DateTime value) => value;
+
+  /// Connection string options that make the driver fetch rows on demand,
+  /// instead of buffering the whole result.
+  String get streamingOptions => '';
+
+  /// Statement that succeeds inside a transaction but makes its commit fail, or
+  /// `null` when the engine checks every constraint immediately.
+  String? get breakCommit => null;
 
   /// The dialect selected by `TEST_DB`, defaulting to PostgreSQL.
   static TestDatabase resolve() {

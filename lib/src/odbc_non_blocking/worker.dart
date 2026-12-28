@@ -138,6 +138,18 @@ class OdbcIsolateClient extends IsolateClient {
         }
         return ResponsePayload();
 
+      case OdbcCommand.beginTransaction:
+        await _odbc.beginTransaction();
+        return ResponsePayload();
+
+      case OdbcCommand.commit:
+        await _odbc.commit();
+        return ResponsePayload();
+
+      case OdbcCommand.rollback:
+        await _odbc.rollback();
+        return ResponsePayload();
+
       case OdbcCommand.disconnect:
         if (__odbc != null) {
           await _clearCursors();
@@ -215,6 +227,15 @@ enum OdbcCommand {
 
   /// Execute query with cursor command
   executeCursor,
+
+  /// Begin transaction command
+  beginTransaction,
+
+  /// Commit transaction command
+  commit,
+
+  /// Roll back transaction command
+  rollback,
 
   /// Disconnect command
   disconnect,

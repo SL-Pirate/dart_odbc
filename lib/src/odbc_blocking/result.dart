@@ -33,7 +33,8 @@ class _OdbcCursorImpl implements OdbcCursor {
   /// while fetching the result set metadata.
   _OdbcCursorImpl({required this.odbc, required this.hStmt})
       : sql = odbc._sql,
-        tryOdbc = odbc._tryOdbc {
+        tryOdbc = odbc._tryOdbc,
+        _endedTransactions = odbc._endedTransactions {
     tryOdbc(
       sql.SQLNumResultCols(hStmt, pColumnCount),
       handle: hStmt,
@@ -89,6 +90,10 @@ class _OdbcCursorImpl implements OdbcCursor {
   final DartOdbcBlockingClient odbc;
   SQLHSTMT hStmt;
 
+  /// Transactions that had ended when the cursor was opened. If the client has
+  /// counted more since then, the driver may have dropped the cursor.
+  final int _endedTransactions;
+
   final LibOdbc sql;
   final int Function(
     int status, {
@@ -140,6 +145,16 @@ class _OdbcCursorImpl implements OdbcCursor {
     }
 
     final rc = sql.SQLFetch(hStmt);
+    if (rc < 0 && _endedTransactions != odbc._endedTransactions) {
+      // Some drivers drop open cursors on commit or rollback. Reporting that as
+      // the end of the data would silently truncate the result.
+      tryOdbc(
+        rc,
+        handle: hStmt,
+        onException: FetchException(),
+        beforeThrow: _close,
+      );
+    }
     if (rc < 0 || rc == SQL_NO_DATA) {
       // implicit close on done or error
       _close();

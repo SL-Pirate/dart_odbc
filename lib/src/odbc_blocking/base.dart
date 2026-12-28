@@ -9,6 +9,7 @@ part 'init.dart';
 part 'result.dart';
 part 'handler.dart';
 part 'connection.dart';
+part 'transaction.dart';
 part 'execute/execute.dart';
 part 'execute/get_tables.dart';
 
@@ -35,6 +36,9 @@ class DartOdbcBlockingClient implements IDartOdbc {
   final Logger _log = Logger('DartOdbc');
   SQLHANDLE _hEnv = nullptr;
   SQLHDBC _hConn = nullptr;
+  bool _isConnected = false;
+  _TransactionState _transaction = _TransactionState.none;
+  int _endedTransactions = 0;
 
   LibOdbc get _sql {
     if (__sql != null) {
@@ -84,6 +88,21 @@ class DartOdbcBlockingClient implements IDartOdbc {
       query,
       params: params,
     );
+  }
+
+  @override
+  Future<void> beginTransaction() async {
+    _beginTransaction();
+  }
+
+  @override
+  Future<void> commit() async {
+    _commit();
+  }
+
+  @override
+  Future<void> rollback() async {
+    _rollback();
   }
 
   @override

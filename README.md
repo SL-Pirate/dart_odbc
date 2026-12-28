@@ -13,6 +13,7 @@ This package is inspired by the obsolete [odbc](https://pub.dev/packages/odbc) p
 - Optional blocking client (`DartOdbcBlockingClient`) for environments where isolates are not desired
 - Prepared statements with positional parameters (`?`) to help sanitize user input
 - Cursor-based streaming (`executeCursor`) for large result sets (row-by-row fetching)
+- Explicit transactions (`beginTransaction`, `commit`, `rollback`)
 - Lightweight schema discovery via `getTables`
 - Direct access to native ODBC bindings via `LibOdbc` for advanced use cases
 
@@ -133,6 +134,37 @@ When calling `execute`, the result is a `Future<List<Map<String, dynamic>>>`, wh
 - Each key in the `Map` corresponds to a column name.
 - If execution or decoding fails, DartOdbc throws an `ODBCException`.
 - `ODBCException` includes `message`, `sqlState` (a five-character ODBC standard code), and a `nativeError` code from the driver.
+
+### Transactions
+
+By default every statement is committed as soon as it succeeds. To commit several statements together, or none of them, run them in a transaction:
+
+```dart
+await odbc.beginTransaction();
+try {
+  await odbc.execute(
+    'UPDATE ACCOUNTS SET BALANCE = BALANCE - ? WHERE ID = ?',
+    params: [10, 1],
+  );
+  await odbc.execute(
+    'UPDATE ACCOUNTS SET BALANCE = BALANCE + ? WHERE ID = ?',
+    params: [10, 2],
+  );
+  await odbc.commit();
+} catch (_) {
+  // An error here must not hide the original one.
+  await odbc.rollback().catchError((_) {});
+  rethrow;
+}
+```
+
+- A transaction belongs to the connection and includes everything that runs on it until it ends. Use a separate connection for each concurrent transaction.
+- Transactions do not nest.
+- If a statement fails, call `rollback`. Some databases have already discarded the transaction by then, and `commit` may not report it.
+- If `commit` fails, call `rollback` to end the transaction. If it failed because the connection was lost, the changes may or may not have been committed.
+- Some statements, such as DDL on Oracle and MariaDB, commit implicitly and cannot be rolled back.
+- Finish or close open cursors before ending the transaction.
+- Disconnecting rolls back a transaction that is still open.
 
 ### Get Tables
 

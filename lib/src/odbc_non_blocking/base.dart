@@ -18,15 +18,15 @@ class DartOdbc implements IDartOdbc {
   final Logger _log = Logger('DartOdbcNonBlocking');
 
   IsolateClient? _isolateClient;
+  bool _inTransaction = false;
+  int _pendingBegins = 0;
 
   @override
   Future<void> connect({
     required String username,
     required String password,
   }) async {
-    if (_isolateClient != null) {
-      await _isolateClient!.close();
-    }
+    await _closeForReconnect();
 
     _isolateClient = OdbcIsolateClient(
       dsn: dsn,
@@ -51,9 +51,7 @@ class DartOdbc implements IDartOdbc {
 
   @override
   Future<String> connectWithConnectionString(String connectionString) async {
-    if (_isolateClient != null) {
-      await _isolateClient!.close();
-    }
+    await _closeForReconnect();
 
     _isolateClient = OdbcIsolateClient(
       dsn: dsn,
@@ -94,6 +92,66 @@ class DartOdbc implements IDartOdbc {
 
     await _isolateClient!.close();
     _isolateClient = null;
+    _inTransaction = false;
+  }
+
+  Future<void> _closeForReconnect() async {
+    if (_inTransaction || _pendingBegins > 0) {
+      throw ODBCException(
+        'A transaction is active, commit, roll back or disconnect first',
+      );
+    }
+
+    await _isolateClient?.close();
+  }
+
+  @override
+  Future<void> beginTransaction() async {
+    _pendingBegins++;
+    try {
+      await _requestTransaction(
+        OdbcCommand.beginTransaction,
+        'Error beginning transaction',
+      );
+    } finally {
+      _pendingBegins--;
+    }
+  }
+
+  @override
+  Future<void> commit() {
+    return _requestTransaction(
+      OdbcCommand.commit,
+      'Error committing transaction',
+    );
+  }
+
+  @override
+  Future<void> rollback() {
+    return _requestTransaction(
+      OdbcCommand.rollback,
+      'Error rolling back transaction',
+    );
+  }
+
+  Future<void> _requestTransaction(
+    OdbcCommand command,
+    String errorMessage,
+  ) async {
+    if (_isolateClient == null) {
+      throw ODBCException('Not connected to any database.');
+    }
+
+    final response = await _isolateClient!.request(
+      RequestPayload(command.name),
+    );
+
+    if (response is ErrorPayload) {
+      _logStackTrace(response.stackTrace);
+      throw ODBCException('$errorMessage: ${response.data}');
+    }
+
+    _inTransaction = command == OdbcCommand.beginTransaction;
   }
 
   @override

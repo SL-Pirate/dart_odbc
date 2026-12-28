@@ -26,6 +26,9 @@ class MariaDbDialect extends TestDatabase {
   Object? dateParam(DateTime value) => value;
 
   @override
+  String get streamingOptions => 'FORWARDONLY=1;NO_CACHE=1';
+
+  @override
   String sql(Sql key) => switch (key) {
         Sql.selectAllUsers => 'SELECT * FROM `USERS`',
         Sql.selectAllUsersTerminated => 'SELECT * FROM `USERS`;',
@@ -50,5 +53,9 @@ class MariaDbDialect extends TestDatabase {
           "SELECT REPEAT(CONCAT(version(), ' '), 500) AS version",
         Sql.echoParameter => 'SELECT ? AS index_value',
         Sql.selectFromMissingTable => 'SELECT * FROM `DOES_NOT_EXIST`',
+        Sql.selectSeededUserNames =>
+          'SELECT `NAME` FROM `USERS` WHERE `UID` <= 2 ORDER BY `UID`',
+        Sql.selectConnectionId => 'SELECT CONNECTION_ID() AS connection_id',
+        Sql.killConnection => 'KILL ?',
       };
 }

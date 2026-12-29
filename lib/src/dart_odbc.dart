@@ -80,7 +80,58 @@ abstract interface class IDartOdbc {
     List<dynamic>? params,
   });
 
+  /// Starts a transaction by turning autocommit off on this connection.
+  ///
+  /// By default every statement is committed as soon as it succeeds. After this
+  /// call, changes only become permanent with [commit], and [rollback] discards
+  /// them. Both turn autocommit back on.
+  /// ```dart
+  /// await odbc.beginTransaction();
+  /// try {
+  ///   await odbc.execute('UPDATE ACCOUNTS SET BALANCE = BALANCE - 10 WHERE ID = 1');
+  ///   await odbc.execute('UPDATE ACCOUNTS SET BALANCE = BALANCE + 10 WHERE ID = 2');
+  ///   await odbc.commit();
+  /// } catch (_) {
+  ///   // An error here must not hide the original one.
+  ///   await odbc.rollback().catchError((_) {});
+  ///   rethrow;
+  /// }
+  /// ```
+  /// A transaction belongs to the connection. It includes every statement that
+  /// runs on it until the transaction ends, even those issued by unrelated
+  /// concurrent code. Use a separate connection for each concurrent transaction.
+  ///
+  /// Some statements commit implicitly on some databases, such as DDL on Oracle
+  /// and MariaDB. [rollback] cannot undo them.
+  ///
+  /// Throws if there is no connection or if a transaction is already active;
+  /// transactions do not nest. Connecting again also throws until it ends.
+  Future<void> beginTransaction();
+
+  /// Commits the active transaction and turns autocommit back on.
+  ///
+  /// Throws if no transaction is active or if the commit fails. After a failure
+  /// autocommit stays off, because turning it on would commit whatever is still
+  /// open. The only way to end the transaction is then [rollback] (or
+  /// [disconnect]); calling [commit] again throws. If the connection was lost,
+  /// the outcome is unknown: the changes may have been committed.
+  ///
+  /// Finish or close open cursors first. Depending on the driver, they may not
+  /// survive the end of the transaction and their remaining rows may be lost.
+  Future<void> commit();
+
+  /// Discards the changes of the active transaction and turns autocommit back on.
+  ///
+  /// Throws if no transaction is active or if the rollback fails. After a failure
+  /// autocommit stays off and [rollback] can be called again.
+  ///
+  /// Finish or close open cursors first, as with [commit].
+  Future<void> rollback();
+
   /// Disconnects from the database.
+  ///
+  /// A transaction that is still open is rolled back. Throws if neither that nor
+  /// disconnecting is possible; the connection is kept, so it can be retried.
   Future<void> disconnect();
 
   /// Function to handle ODBC errors

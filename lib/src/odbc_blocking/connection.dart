@@ -8,6 +8,7 @@ extension on DartOdbcBlockingClient {
     if (_dsn == null) {
       throw ODBCException('DSN not provided');
     }
+    _requireNoTransaction();
     final dsnLocal = _dsn!;
     final pHConn = calloc<SQLHDBC>();
     _tryOdbc(
@@ -20,6 +21,7 @@ extension on DartOdbcBlockingClient {
       },
     );
     _hConn = pHConn.value;
+    _isConnected = false;
     final cDsn = dsnLocal.toNativeUtf16().cast<UnsignedShort>();
     final cUsername = username.toNativeUtf16().cast<UnsignedShort>();
     final cPassword = password.toNativeUtf16().cast<UnsignedShort>();
@@ -49,9 +51,11 @@ extension on DartOdbcBlockingClient {
       ..free(cDsn)
       ..free(cUsername)
       ..free(cPassword);
+    _isConnected = true;
   }
 
   Future<String> _connectWithConnectionString(String connectionString) async {
+    _requireNoTransaction();
     final pHConn = calloc<SQLHDBC>();
     _tryOdbc(
       _sql.SQLAllocHandle(SQL_HANDLE_DBC, _hEnv, pHConn),
@@ -63,6 +67,7 @@ extension on DartOdbcBlockingClient {
       },
     );
     _hConn = pHConn.value;
+    _isConnected = false;
 
     final cConnectionString = connectionString.toNativeUtf16();
     final outChars = defaultBufferSize ~/ sizeOf<Uint16>();
@@ -102,12 +107,33 @@ extension on DartOdbcBlockingClient {
       ..free(pOutConnectionString)
       ..free(pOutConnectionStringLen);
 
+    _isConnected = true;
+
     return completedConnectionString;
   }
 
   Future<void> _disconnect() async {
     if (_hConn != nullptr) {
+      if (_transaction != _TransactionState.none) {
+        try {
+          _rollback();
+        } on ODBCException catch (e) {
+          _log.warning('Failed to end the open transaction: $e');
+        }
+      }
+
       final disconnectStatus = _sql.SQLDisconnect(_hConn);
+
+      if (_transaction != _TransactionState.none) {
+        // SQLDisconnect may fail (SQLSTATE 25000) while a transaction is open.
+        // Keep the handles in that case, so that the caller can try again.
+        _tryOdbc(
+          disconnectStatus,
+          handle: _hConn,
+          operationType: SQL_HANDLE_DBC,
+        );
+        _transaction = _TransactionState.none;
+      }
 
       if (![SQL_SUCCESS, SQL_SUCCESS_WITH_INFO, SQL_INVALID_HANDLE]
           .contains(disconnectStatus)) {
@@ -138,6 +164,7 @@ extension on DartOdbcBlockingClient {
       }
     }
 
+    _isConnected = false;
     _hConn = nullptr;
     _hEnv = nullptr;
   }

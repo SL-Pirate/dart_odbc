@@ -1,3 +1,7 @@
+## 6.3.0
+
+- Added transaction support (thanks to [@ccisnedev](https://github.com/ccisnedev))
+
 ## 6.2.2
 
 - Upgraded ffi dependency.

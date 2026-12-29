@@ -13,6 +13,13 @@
 services:
   db:
     image: postgres:16-alpine
+    # SELinux hosts (Fedora, RHEL) deny containers access to bind mounts that
+    # are not labelled for them; under rootless podman that surfaces as
+    # "Permission denied" on /app. Disabling label separation for these
+    # throwaway test containers avoids relabelling the contributor's checkout
+    # (which `:z` would do). A no-op on hosts without SELinux.
+    security_opt:
+      - label=disable
     environment:
       POSTGRES_DB: odbc_test
       POSTGRES_USER: odbc_test
@@ -48,6 +55,9 @@ services:
   mariadb:
     image: mariadb:11
     profiles: ["mariadb"]
+    # See the note on `db`: needed for the bind mount on SELinux hosts.
+    security_opt:
+      - label=disable
     environment:
       MARIADB_DATABASE: odbc_test
       MARIADB_USER: odbc_test
@@ -72,6 +82,9 @@ services:
     # Named explicitly so CI can prebuild this exact tag with a warm layer cache
     # and then run without rebuilding.
     image: dart_odbc-tests:latest
+    # See the note on `db`: needed for the bind mount on SELinux hosts.
+    security_opt:
+      - label=disable
     build:
       context: .
       dockerfile: docker/Dockerfile.tests
@@ -97,6 +110,9 @@ services:
   tests-mariadb:
     image: dart_odbc-tests:latest
     profiles: ["mariadb"]
+    # See the note on `db`: needed for the bind mount on SELinux hosts.
+    security_opt:
+      - label=disable
     build:
       context: .
       dockerfile: docker/Dockerfile.tests
